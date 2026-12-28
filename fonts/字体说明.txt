@@ -1,0 +1,2 @@
+wq-serif.woff 取自 Noto Serif SC（思源宋体）可变字体，只保留页面用到的字。
+授权：SIL Open Font License 1.1，https://openfontlicense.org

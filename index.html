@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>地表水水质类别判定 · GB 3838-2002</title>
+<meta name="description" content="按 GB 3838-2002 判定地表水水质类别：哪项沉得最深，断面就是几类。标出超标项和超标倍数，看逐月趋势，导出一页小结和 Excel。数据只在你的浏览器里处理。">
+<meta name="theme-color" content="#a9c6d3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f4f62'/%3E%3Cpath d='M12.5 4h7v6h-7z' fill='%23d9a76c'/%3E%3Ccircle cx='16' cy='19' r='9.5' fill='%23d7eef4'/%3E%3Cpath d='M7.5 17a8.5 8.5 0 1 0 17 0z' fill='%2345a3ee'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#take">跳到结果小结</a>
+<main>
+<canvas id="ground" aria-hidden="true"></canvas>
+<section class="river" id="river" aria-label="判定结果">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <header class="top">
+    <div class="brand"><h1>地表水水质类别判定</h1><p>GB 3838-2002，单因子评价法<span id="demoit">，<b>示例数据</b></span></p></div>
+    <div class="acts"><button type="button" id="open"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 9.7h16M4 14.3h16M10 5v14"/></svg>填我的数据</button><a href="#take"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 19.5h14"/></svg>导出结果</a></div>
+    <div class="sites" id="sites"></div>
+    <div class="modes" id="modes" role="group" aria-label="怎么看">
+      <button type="button" data-m="A">各项指标</button><button type="button" data-m="B">逐期变化</button><button type="button" data-m="C">各断面</button>
+    </div>
+  </header>
+  <div class="gauge" id="gauge" aria-hidden="true"></div>
+  <div class="lines" id="lines" aria-hidden="true"></div>
+  <div class="judge" id="judge" aria-hidden="true"></div>
+  <svg class="curve" id="curve" aria-hidden="true"><path/></svg>
+  <div class="tags" id="tags"></div>
+  <div class="verdict" id="verdict"><span class="lie" id="lie" aria-hidden="true">劣</span><div class="vt" id="vt"></div></div>
+  <p class="sr" id="say" aria-live="polite"></p>
+  <button type="button" class="more" id="more" aria-pressed="false"></button>
+  <div class="time" id="time">
+    <button type="button" class="play" id="play" aria-label="从头播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M7 4.5L19 12 7 19.5z"/><path class="pa" d="M8.5 5v14M15.5 5v14"/></svg></button>
+    <div class="months" id="months" role="slider" tabindex="0" aria-label="选哪一期"></div>
+    <button type="button" class="avg" id="avg" aria-pressed="false">全期平均</button>
+  </div>
+</section>
+
+<section class="take" id="take">
+  <div class="tl">
+    <h2>带走结果</h2>
+    <p id="takep"></p>
+    <div class="btns"><button type="button" id="pdf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 19.5h14"/></svg>存成一页 PDF</button><button type="button" id="xls"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 19.5h14"/></svg>存成 Excel</button></div>
+    <p class="fine">PDF 就是这一页。Excel 里有全部断面、全部期次的逐项结果。</p>
+  </div>
+  <div class="paper"><canvas id="sheet" role="img" aria-label="一页小结"></canvas></div>
+</section>
+
+<section class="basis" id="basis">
+  <h2>怎么判的</h2>
+  <div class="how">
+    <div><svg viewBox="0 0 320 170" role="img" aria-label="三瓶水样沉在不同深度，最深的一瓶在Ⅳ类，断面就是Ⅳ类"><g stroke="#fff" stroke-opacity=".28"><path d="M36 18H320"/><path d="M36 56H320"/><path d="M36 94H320"/><path d="M36 132H320"/></g><g fill="#fff" font-size="14"><text x="0" y="42">Ⅱ类</text><text x="0" y="80">Ⅲ类</text><text x="0" y="118">Ⅳ类</text></g><g stroke="#fff" stroke-opacity=".75"><path d="M86 0V13M166 0V49M246 0V84"/></g><g transform="translate(86 38) scale(0.75)"><rect x="-5" y="-27" width="10" height="10" fill="#fff" fill-opacity=".5"/><path d="M-4.6 -33h9.2l-.7 6h-7.8z" fill="#c99a63"/><rect x="-6" y="-28" width="12" height="2.6" rx="1.3" fill="#fff"/><circle r="20" fill="#fff" fill-opacity=".28"/><path d="M-17.4 -4.4A18 18 0 1 0 17.4 -4.4Q0 .4 -17.4 -4.4z" fill="#45a3ee"/><ellipse cy="-4.4" rx="17.4" ry="2.5" fill="#fff" fill-opacity=".55"/><path d="M4 14.5A15 15 0 0 0 14.5 4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"/><circle r="19.2" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/><path d="M-14.3 -6.2A15.6 15.6 0 0 1 -8 -13.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g><g transform="translate(166 74) scale(0.75)"><rect x="-5" y="-27" width="10" height="10" fill="#fff" fill-opacity=".5"/><path d="M-4.6 -33h9.2l-.7 6h-7.8z" fill="#c99a63"/><rect x="-6" y="-28" width="12" height="2.6" rx="1.3" fill="#fff"/><circle r="20" fill="#fff" fill-opacity=".28"/><path d="M-17.4 -4.4A18 18 0 1 0 17.4 -4.4Q0 .4 -17.4 -4.4z" fill="#53c987"/><ellipse cy="-4.4" rx="17.4" ry="2.5" fill="#fff" fill-opacity=".55"/><path d="M4 14.5A15 15 0 0 0 14.5 4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"/><circle r="19.2" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/><path d="M-14.3 -6.2A15.6 15.6 0 0 1 -8 -13.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g><g transform="translate(246 112) scale(0.85)"><rect x="-5" y="-27" width="10" height="10" fill="#fff" fill-opacity=".5"/><path d="M-4.6 -33h9.2l-.7 6h-7.8z" fill="#c99a63"/><rect x="-6" y="-28" width="12" height="2.6" rx="1.3" fill="#fff"/><circle r="20" fill="#fff" fill-opacity=".28"/><path d="M-17.4 -4.4A18 18 0 1 0 17.4 -4.4Q0 .4 -17.4 -4.4z" fill="#f3d250"/><ellipse cy="-4.4" rx="17.4" ry="2.5" fill="#fff" fill-opacity=".55"/><path d="M4 14.5A15 15 0 0 0 14.5 4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.4" stroke-linecap="round"/><circle r="19.2" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/><path d="M-14.3 -6.2A15.6 15.6 0 0 1 -8 -13.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g><path d="M36 114H222M270 114H320" stroke="#fff" stroke-width="2"/><text x="0" y="160" fill="#fff" font-size="15" font-weight="700">断面定为Ⅳ类</text></svg><h3>定类</h3><p>按《地表水环境质量标准》（<span class="nb">GB 3838-2002</span>）表 1，每项指标单独判一次，取最差的一项作为断面的类别。相邻两类限值相同时，按好的那类算。</p><p>参加定类的有 21 项。总氮和粪大肠菌群单独评价，总氮只有湖库才评。水温不参加。</p></div>
+    <div><svg viewBox="0 0 320 170" role="img" aria-label="实测值超出Ⅲ类限值的部分，除以Ⅲ类限值，就是超标倍数"><rect x="96" y="70" width="64" height="66" fill="#53c987"/><rect x="96" y="30" width="64" height="40" fill="#f3d250"/><path d="M60 70H250" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/><path d="M60 136H250" stroke="#fff" stroke-opacity=".5"/><g fill="#fff" font-size="14"><text x="172" y="55">超出 0.6</text><text x="172" y="108">Ⅲ类限值 1.0</text><text x="0" y="55">实测</text><text x="0" y="74">1.6</text></g><text x="0" y="162" fill="#fff" font-size="15" font-weight="700">0.6 ÷ 1.0 = 超标 0.6 倍</text></svg><h3>超标</h3><p>跟Ⅲ类限值比。超标倍数 =（实测值 − Ⅲ类限值）÷ Ⅲ类限值。pH 和溶解氧只标超标，不算倍数。</p><p>主要污染指标先比类别，再比倍数，取前三项。氰化物、汞、铅、镉、六价铬超标时全部列出。</p></div>
+    <div><svg viewBox="0 0 320 170" role="img" aria-label="七期数值的排名基本随时间升高，判为明显上升"><path d="M8 128H306" stroke="#fff" stroke-opacity=".5"/><path d="M20 112L62 100L104 104L146 78L188 66L230 70L272 44" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="112" r="6.5" fill="#f38f42" stroke="#fff" stroke-width="2"/><circle cx="62" cy="100" r="6.5" fill="#f38f42" stroke="#fff" stroke-width="2"/><circle cx="104" cy="104" r="6.5" fill="#f38f42" stroke="#fff" stroke-width="2"/><circle cx="146" cy="78" r="6.5" fill="#f38f42" stroke="#fff" stroke-width="2"/><circle cx="188" cy="66" r="6.5" fill="#f38f42" stroke="#fff" stroke-width="2"/><circle cx="230" cy="70" r="6.5" fill="#f38f42" stroke="#fff" stroke-width="2"/><circle cx="272" cy="44" r="6.5" fill="#f38f42" stroke="#fff" stroke-width="2"/><g fill="#fff" font-size="14" text-anchor="middle"><text x="20" y="100">1</text><text x="62" y="88">3</text><text x="104" y="92">2</text><text x="146" y="66">4</text><text x="188" y="54">6</text><text x="230" y="58">5</text><text x="272" y="32">7</text></g><text x="0" y="160" fill="#fff" font-size="15" font-weight="700">排名基本一路升高，算上升</text></svg><h3>趋势</h3><p>用秩相关系数法：把数值的排名和时间的排名对比，系数的绝对值大于临界值（单侧 0.05）才算明显上升或下降，至少要 5 期。</p><p>逐月数据带季节变化，判断长期变化最好用年均值。</p></div>
+  </div>
+  <h3 class="know">用之前要知道</h3>
+  <div class="cols"><p>低于检出限的（如 0.01L）按检出限的一半算。溶解氧Ⅰ类按 7.5 mg/L 判，没有算饱和率。数值按原数比较，不先修约。结果供学习和初步判断，不能代替正式监测报告。</p><p>瓶里的颜色代表类别，河水的颜色、鱼和水草也是按判定结果画的示意，真实水质不能靠肉眼看。深度每类一格，格内按数值在两个限值之间的位置画。</p></div>
+  <p class="new"><b>饮用水水源地有新标准。</b>《饮用水水源地水环境质量标准》（<span class="nb">GB 3838.1—2026</span>）2028 年 1 月 1 日起实施，水源地届时按新标准评价。这个工具仍按 <span class="nb">GB 3838-2002</span> 判定。</p>
+  <details><summary>看全部限值</summary><div class="scroll" id="lims" tabindex="0" role="region" aria-label="限值表"></div></details>
+  <p class="src">来源：生态环境部 <a href="https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/shjbh/shjzlbz/200206/t20020601_66497.shtml" target="_blank" rel="noopener">GB 3838-2002</a>、<a href="https://www.mee.gov.cn/ywgz/fgbz/bz/bzwb/shjbh/shjzlbz/202612/t20261208_1188973.shtml" target="_blank" rel="noopener">GB 3838.1—2026</a>。评价方法参照《地表水环境质量评价技术规范（征求意见稿）》（2022）。</p>
+</section>
+</main>
+
+<dialog class="panel" id="panel" aria-labelledby="ph">
+  <div class="ptop"><h2 id="ph">填我的数据</h2><button type="button" class="x" id="close" aria-label="关闭">×</button></div>
+  <div class="drop" id="drop">
+    <textarea id="txt" rows="3" spellcheck="false" aria-label="把表格粘贴到这里" placeholder="从 Excel 里连表头一起复制，粘贴到这里。也可以把 .xlsx 或 .csv 文件拖进来。"></textarea>
+    <label class="file"><input type="file" id="file" accept=".xlsx,.csv,.txt,.tsv">选文件</label>
+  </div>
+  <p class="res" id="res" role="status"></p>
+  <div class="gwrap" id="gwrap"><table class="grid" id="grid"></table></div>
+  <div class="gt"><button type="button" id="addr">加一行</button><select id="addc" aria-label="加一列指标"></select><button type="button" id="demo">放入示例数据</button><button type="button" id="tpl">下载空表</button></div>
+  <div class="pft"><p>数据只在这个浏览器里处理和保存，不上传。</p><button type="button" class="ink" id="go">开始判定</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"><span></span><button type="button">撤销</button></div>
+
+<script src="js/standard.js"></script><script src="js/judge.js"></script><script src="js/table.js"></script><script src="js/sample.js"></script>
+<script src="js/scene.js"></script><script src="js/ground.js"></script><script src="js/report.js"></script><script src="js/app.js"></script><script src="js/editor.js"></script>
+</body>
+</html>
